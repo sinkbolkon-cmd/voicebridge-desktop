@@ -1,0 +1,8 @@
+# Keep application binaries, downloaded models, and local files out of the website repository.
+AI/
+*.exe
+*.gguf
+*.bin
+*.zip
+work/
+outputs/
