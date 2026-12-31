@@ -12,7 +12,7 @@ cmake --build build/deps/llama.cpp/build --config Release --target llama-complet
 APP="build/dist/VoiceBridge.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Tools"
 cp Info.plist "$APP/Contents/Info.plist"
-swiftc -swift-version 5 -O -framework SwiftUI -framework AVFoundation -framework AppKit -framework UniformTypeIdentifiers VoiceBridge.swift -o "$APP/Contents/MacOS/VoiceBridge"
+swiftc -parse-as-library -swift-version 5 -O -framework SwiftUI -framework AVFoundation -framework AppKit -framework UniformTypeIdentifiers VoiceBridge.swift -o "$APP/Contents/MacOS/VoiceBridge"
 cp build/deps/whisper.cpp/build/bin/whisper-cli "$APP/Contents/Resources/Tools/"
 cp build/deps/llama.cpp/build/bin/llama-completion "$APP/Contents/Resources/Tools/"
 find build/deps/whisper.cpp/build/bin build/deps/llama.cpp/build/bin -maxdepth 1 -name '*.dylib' -exec cp {} "$APP/Contents/Resources/Tools/" \;
