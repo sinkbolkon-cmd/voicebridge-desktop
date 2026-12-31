@@ -3,11 +3,14 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - macos/**
+      - build-macos.sh
+      - VoiceBridge.swift
+      - Info.plist
       - .github/workflows/build-macos.yml
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runner: macos-15-intel
@@ -18,11 +21,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build app and DMG
-        run: bash macos/build-macos.sh
+        run: bash build-macos.sh
       - name: Upload macOS files
         uses: actions/upload-artifact@v4
         with:
           name: VoiceBridge-5.1-macOS-${{ matrix.arch }}
+          if-no-files-found: error
           path: |
-            macos/build/dist/VoiceBridge-5.1-macOS.dmg
-            macos/build/dist/VoiceBridge-5.1-macOS-app.zip
+            build/dist/VoiceBridge-5.1-macOS.dmg
+            build/dist/VoiceBridge-5.1-macOS-app.zip
