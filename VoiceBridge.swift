@@ -15,6 +15,9 @@ private let languages: [(String, String)] = [
 ]
 
 @MainActor final class VoiceBridgeState: NSObject, ObservableObject {
+    @Published var uiLanguage = UserDefaults.standard.string(forKey: "VoiceBridgeUILanguage") ?? "pl" {
+        didSet { UserDefaults.standard.set(uiLanguage, forKey: "VoiceBridgeUILanguage") }
+    }
     @Published var source = "pl"
     @Published var target = "none"
     @Published var transcript = ""
@@ -26,6 +29,15 @@ private let languages: [(String, String)] = [
     @Published var translationModel: URL?
     @Published var chooseSpeech = false
     @Published var chooseTranslation = false
+
+    override init() {
+        super.init()
+        status = text("Gotowe do nagrania", "Ready to record")
+    }
+
+    func text(_ polish: String, _ english: String) -> String {
+        uiLanguage == "en" ? english : polish
+    }
 
     private var recorder: AVAudioRecorder?
     private var timer: Timer?
@@ -44,20 +56,20 @@ private let languages: [(String, String)] = [
                                       AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false]
         let next = try AVAudioRecorder(url: captureURL(), settings: options)
         
-        guard next.record() else { throw NSError(domain: "VoiceBridge", code: 1, userInfo: [NSLocalizedDescriptionKey: "Nie można rozpocząć nagrywania."]) }
+        guard next.record() else { throw NSError(domain: "VoiceBridge", code: 1, userInfo: [NSLocalizedDescriptionKey: text("Nie można rozpocząć nagrywania.", "Could not start recording.")]) }
         recorder = next
     }
 
     func toggle() {
         if recording { finish(); return }
-        guard speechModel != nil else { status = "Najpierw wybierz plik modelu mowy ggml."; return }
+        guard speechModel != nil else { status = text("Najpierw wybierz plik modelu mowy ggml.", "Select a ggml speech model file first."); return }
         AVCaptureDevice.requestAccess(for: .audio) { allowed in
             Task { @MainActor in
-                guard allowed else { self.status = "Zezwól VoiceBridge na dostęp do mikrofonu."; return }
+                guard allowed else { self.status = self.text("Zezwól VoiceBridge na dostęp do mikrofonu.", "Allow VoiceBridge to use the microphone."); return }
                 do {
                     self.transcript = ""; self.translation = ""; self.elapsed = 0
                     self.started = Date(); try self.beginPart(); self.recording = true
-                    self.status = "Nagrywam… pierwszy fragment pojawi się po 45 sekundach"
+                    self.status = self.text("Nagrywam… pierwszy fragment pojawi się po 45 sekundach", "Recording… the first segment will appear after 45 seconds")
                     self.timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
                         Task { @MainActor in self?.tick() }
                     }
@@ -84,7 +96,7 @@ private let languages: [(String, String)] = [
         guard let old = recorder else { return }
         recording = false; timer?.invalidate(); old.stop(); recorder = nil
         enqueue(old.url)
-        status = "Kończę rozpoznawanie fragmentów…"
+        status = text("Kończę rozpoznawanie fragmentów…", "Finishing segment transcription…")
     }
 
     nonisolated private static func run(_ executable: URL, _ arguments: [String]) throws -> String {
@@ -109,7 +121,7 @@ private let languages: [(String, String)] = [
                 if words.isEmpty { return }
                 Task { @MainActor in
                     self.transcript += (self.transcript.isEmpty ? "" : " ") + words
-                    self.status = self.recording ? "Nagrywam dalej • tekst jest aktualizowany" : "Kończę rozpoznawanie…"
+                    self.status = self.recording ? self.text("Nagrywam dalej • tekst jest aktualizowany", "Still recording • text is being updated") : self.text("Kończę rozpoznawanie…", "Finishing transcription…")
                 }
                 var translated = ""
                 if to != "none", let translator {
@@ -122,9 +134,9 @@ private let languages: [(String, String)] = [
                 }
                 Task { @MainActor in
                     if !translated.isEmpty { self.translation += (self.translation.isEmpty ? "" : " ") + translated }
-                    self.status = self.recording ? "Nagrywam dalej • tekst jest aktualizowany" : "Gotowe"
+                    self.status = self.recording ? self.text("Nagrywam dalej • tekst jest aktualizowany", "Still recording • text is being updated") : self.text("Gotowe", "Ready")
                 }
-            } catch { Task { @MainActor in self.status = "Błąd fragmentu: \(error.localizedDescription)" } }
+            } catch { Task { @MainActor in self.status = self.text("Błąd fragmentu: ", "Segment error: ") + error.localizedDescription } }
         }
     }
 }
@@ -137,29 +149,29 @@ struct ContentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack { Text("▥").font(.largeTitle).foregroundStyle(violet); Text("VoiceBridge").font(.largeTitle.bold()); Spacer(); Text("●  AI offline").foregroundStyle(.green) }
+                HStack { Text("▥").font(.largeTitle).foregroundStyle(violet); Text("VoiceBridge").font(.largeTitle.bold()); Spacer(); Picker(state.text("Interfejs", "Interface"), selection: $state.uiLanguage) { Text("Polski").tag("pl"); Text("English").tag("en") }.frame(width: 170); Text("●  AI offline").foregroundStyle(.green) }
                 HStack {
-                    Picker("Język mowy", selection: $state.source) { ForEach(Array(languages.enumerated()), id: \.offset) { item in Text(item.element.0).tag(item.element.1) } }
-                    Picker("Wynik", selection: $state.target) { Text("Bez tłumaczenia").tag("none"); ForEach(Array(languages.enumerated()), id: \.offset) { item in Text(item.element.0).tag(item.element.1) } }
+                    Picker(state.text("Język mowy", "Speech language"), selection: $state.source) { ForEach(Array(languages.enumerated()), id: \.offset) { item in Text(item.element.0).tag(item.element.1) } }
+                    Picker(state.text("Wynik", "Output"), selection: $state.target) { Text(state.text("Bez tłumaczenia", "No translation")).tag("none"); ForEach(Array(languages.enumerated()), id: \.offset) { item in Text(item.element.0).tag(item.element.1) } }
                 }
                 HStack {
-                    Button(state.speechModel?.lastPathComponent ?? "Wybierz model mowy") { state.chooseSpeech = true }
-                    Button(state.translationModel?.lastPathComponent ?? "Wybierz model tłumaczenia") { state.chooseTranslation = true }
+                    Button(state.speechModel?.lastPathComponent ?? state.text("Wybierz model mowy", "Select speech model")) { state.chooseSpeech = true }
+                    Button(state.translationModel?.lastPathComponent ?? state.text("Wybierz model tłumaczenia", "Select translation model")) { state.chooseTranslation = true }
                 }
                 VStack(spacing: 18) {
                     HStack { Text(state.status).font(.headline); Spacer(); Text(formatTime(state.elapsed)).monospacedDigit() }
                     HStack(spacing: 6) { ForEach(0..<53, id: \.self) { i in Capsule().fill(Color.cyan.opacity(0.5 + Double(i % 5) * 0.1)).frame(width: 4, height: CGFloat(9 + (i * 7) % 28)) } }
-                    Button(state.recording ? "■  Zakończ nagranie" : "●  Zacznij mówić") { state.toggle() }.keyboardShortcut(.space, modifiers: [.control, .shift]).buttonStyle(.borderedProminent).tint(Color.mint)
+                    Button(state.recording ? state.text("■  Zakończ nagranie", "■  Stop recording") : state.text("●  Zacznij mówić", "●  Start speaking")) { state.toggle() }.keyboardShortcut(.space, modifiers: [.control, .shift]).buttonStyle(.borderedProminent).tint(Color.mint)
                 }.foregroundStyle(.white).padding(24).frame(maxWidth: .infinity).background(LinearGradient(colors: [navy, violet], startPoint: .leading, endPoint: .trailing)).clipShape(RoundedRectangle(cornerRadius: 20))
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack { Text("Twój tekst").font(.headline); Spacer(); Button("Kopiuj") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(state.transcript, forType: .string) } }
+                    HStack { Text(state.text("Twój tekst", "Your text")).font(.headline); Spacer(); Button(state.text("Kopiuj", "Copy")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(state.transcript, forType: .string) } }
                     TextEditor(text: $state.transcript).frame(minHeight: 130)
                     if state.target != "none" {
-                        HStack { Text("Tłumaczenie").font(.headline); Spacer(); Button("Kopiuj") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(state.translation, forType: .string) } }
+                        HStack { Text(state.text("Tłumaczenie", "Translation")).font(.headline); Spacer(); Button(state.text("Kopiuj", "Copy")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(state.translation, forType: .string) } }
                         TextEditor(text: $state.translation).frame(minHeight: 130)
                     }
                 }.padding(20).background(.white).clipShape(RoundedRectangle(cornerRadius: 18))
-                Text("Nagranie do 24 godzin. Co około 45 sekund VoiceBridge zapisuje fragment i rozpoznaje go podczas dalszego nagrywania.").font(.caption).foregroundStyle(.secondary)
+                Text(state.text("Nagranie do 24 godzin. Co około 45 sekund VoiceBridge zapisuje fragment i rozpoznaje go podczas dalszego nagrywania.", "Record for up to 24 hours. About every 45 seconds, VoiceBridge saves a segment and transcribes it while recording continues.")).font(.caption).foregroundStyle(.secondary)
             }.padding(26)
         }.background(Color(red: 0.95, green: 0.96, blue: 0.98))
         .frame(minWidth: 690, minHeight: 670)

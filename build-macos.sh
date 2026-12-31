@@ -19,6 +19,6 @@ find build/deps/whisper.cpp/build/bin build/deps/llama.cpp/build/bin -maxdepth 1
 cp build/deps/whisper.cpp/LICENSE "$APP/Contents/Resources/whisper-LICENSE"
 cp build/deps/llama.cpp/LICENSE "$APP/Contents/Resources/llama-LICENSE"
 codesign --force --deep --sign - "$APP"
-ditto -c -k --sequesterRsrc --keepParent "$APP" build/dist/VoiceBridge-5.1-macOS-app.zip
-hdiutil create -volname VoiceBridge -srcfolder "$APP" -ov -format UDZO build/dist/VoiceBridge-5.1-macOS.dmg
-echo "Built build/dist/VoiceBridge-5.1-macOS.dmg"
+ditto -c -k --sequesterRsrc --keepParent "$APP" build/dist/VoiceBridge-5.2-macOS-app.zip
+hdiutil create -volname VoiceBridge -srcfolder "$APP" -ov -format UDZO build/dist/VoiceBridge-5.2-macOS.dmg
+echo "Built build/dist/VoiceBridge-5.2-macOS.dmg"

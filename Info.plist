@@ -4,10 +4,10 @@
 <key>CFBundleName</key><string>VoiceBridge</string>
 <key>CFBundleDisplayName</key><string>VoiceBridge</string>
 <key>CFBundleIdentifier</key><string>app.voicebridge.desktop</string>
-<key>CFBundleVersion</key><string>5.1</string>
-<key>CFBundleShortVersionString</key><string>5.1</string>
+<key>CFBundleVersion</key><string>5.2</string>
+<key>CFBundleShortVersionString</key><string>5.2</string>
 <key>CFBundleExecutable</key><string>VoiceBridge</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
-<key>NSMicrophoneUsageDescription</key><string>VoiceBridge potrzebuje mikrofonu do dyktowania tekstu.</string>
+<key>NSMicrophoneUsageDescription</key><string>VoiceBridge needs microphone access to transcribe speech. / VoiceBridge potrzebuje dostępu do mikrofonu, aby rozpoznawać mowę.</string>
 </dict></plist>
