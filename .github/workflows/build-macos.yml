@@ -25,8 +25,8 @@ jobs:
       - name: Upload macOS files
         uses: actions/upload-artifact@v4
         with:
-          name: VoiceBridge-5.1-macOS-${{ matrix.arch }}
+          name: VoiceBridge-5.2-macOS-${{ matrix.arch }}
           if-no-files-found: error
           path: |
-            build/dist/VoiceBridge-5.1-macOS.dmg
-            build/dist/VoiceBridge-5.1-macOS-app.zip
+            build/dist/VoiceBridge-5.2-macOS.dmg
+            build/dist/VoiceBridge-5.2-macOS-app.zip
